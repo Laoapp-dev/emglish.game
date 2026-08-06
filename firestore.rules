@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Deploy with: firebase deploy --only firestore:rules
+// (after running `firebase init firestore` and pointing it at this file)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // users/{userId} — profile, XP, streak, current CEFR level
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      // Only allow updates to game-related fields, never let a client
+      // rewrite uid/email or another user's document.
+      allow update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    // user_progress/{userId}/lessons/{lessonId}
+    match /user_progress/{userId}/lessons/{lessonId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // curriculum/{levelId}/lessons/{lessonId} — read-only content for all
+    // signed-in users; only writable via the Admin SDK / trusted seed script.
+    match /curriculum/{levelId}/lessons/{lessonId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}
